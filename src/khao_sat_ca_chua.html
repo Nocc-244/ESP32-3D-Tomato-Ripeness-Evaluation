@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Hệ Thống Khảo Sát Cảm Biến Cà Chua Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root { --primary: #1976d2; --success: #2e7d32; --danger: #d32f2f; --warning: #f57c00; --bg: #f0f2f5; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); margin: 0; padding: 16px; color: #222; }
+    .container { max-width: 1320px; margin: auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 14px 22px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .header h1 { margin: 0; font-size: 20px; color: #c62828; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    button { padding: 9px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1565c0; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #1b5e20; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-warning:hover { background: #e65100; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #ccc; color: #333; }
+    .btn-outline:hover { background: #f5f5f5; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .card { background: #fff; padding: 14px 16px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .card h3 { margin: 0 0 6px; font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+    .card .val { font-size: 22px; font-weight: 700; color: #111; display: flex; align-items: center; gap: 8px; }
+    .card .sub { font-size: 12px; color: #555; margin-top: 6px; }
+    .color-box { width: 32px; height: 22px; border-radius: 4px; border: 1px solid #bbb; display: inline-block; }
+    .alert-badge { font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600; display: inline-block; margin-top: 4px; }
+    .alert-ok { background: #e8f5e9; color: #2e7d32; }
+    .alert-warn { background: #ffebee; color: #c62828; }
+    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .panel { background: #fff; padding: 16px 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 16px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .panel-header h3 { margin: 0; font-size: 15px; color: #333; }
+    .control-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #f8f9fa; padding: 14px; border-radius: 8px; border: 1px solid #e0e0e0; margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 4px; }
+    .field select, .field input { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; box-sizing: border-box; background: #fff; }
+    .action-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .auto-log-box { display: flex; align-items: center; gap: 8px; background: #fff3e0; padding: 6px 12px; border-radius: 6px; border: 1px solid #ffe0b2; font-size: 13px; }
+    .sample-counter { display: flex; gap: 10px; flex-wrap: wrap; background: #e3f2fd; border: 1px solid #bbdefb; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; margin-bottom: 12px; align-items: center; }
+    .counter-pill { background: #fff; padding: 3px 10px; border-radius: 12px; font-weight: 600; border: 1px solid #d0d7de; }
+    .table-wrap { overflow-x: auto; max-height: 380px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #e0e0e0; padding: 8px 10px; text-align: center; white-space: nowrap; }
+    th { background: #f1f3f4; font-weight: 600; position: sticky; top: 0; z-index: 1; }
+    .badge { padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: #fff; }
+    .bg-green { background: #43a047; }
+    .bg-orange { background: #fb8c00; }
+    .bg-red { background: #e53935; }
+    .bg-dark { background: #5d4037; }
+    .bg-gray { background: #607d8b; }
+    .btn-del { background: none; color: #d32f2f; padding: 2px 6px; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>🍅 Hệ Thống Khảo Sát Cảm Biến Đánh Giá Độ Tươi Cà Chua</h1>
+      <small id="statusText" style="color: #666;">Trạng thái: Chưa kết nối (Tắt Serial Monitor trên VS Code trước khi kết nối)</small>
+    </div>
+    <div class="header-actions">
+      <button id="demoBtn" class="btn-outline" onclick="toggleDemo()">🧪 Chạy thử (Demo)</button>
+      <button id="connectBtn" class="btn-primary" onclick="connectSerial()">🔌 Kết nối ESP32 (USB)</button>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Màu sắc (TCS34725)</h3>
+      <div class="val">
+        <span id="rgbVal">0, 0, 0</span>
+        <span id="colorBox" class="color-box"></span>
+      </div>
+      <div class="sub">Tỉ lệ R/G: <b id="rgRatio">0.00</b> | Clear: <b id="clearVal">0</b></div>
+      <div id="lightAlert" class="alert-badge alert-ok">Ánh sáng: Chờ dữ liệu</div>
+    </div>
+
+    <div class="card">
+      <h3>Khí Hữu Cơ (TVOC - SGP30)</h3>
+      <div class="val" style="color: #d32f2f;"><span id="tvocVal">0</span> <small style="font-size:14px;">ppb</small></div>
+      <div class="sub">eCO2: <b id="eco2Val">400</b> ppm</div>
+      <div id="gasAlert" class="alert-badge alert-ok">Mức khí: Không khí sạch</div>
+    </div>
+
+    <div class="card">
+      <h3>Môi Trường Buồng (BME280)</h3>
+      <div class="val"><span id="tempVal">0.0</span>°C &nbsp;|&nbsp; <span id="humVal">0.0</span>%</div>
+      <div class="sub">Theo dõi nhiệt tỏa từ ESP32 & độ ẩm quả</div>
+    </div>
+
+    <div class="card">
+      <h3>Bộ Đếm Thời Gian Đo</h3>
+      <div class="val" style="color: #1976d2;"><span id="timerDisplay">00:00</span></div>
+      <div class="sub" style="display:flex; gap:6px; margin-top:8px;">
+        <button class="btn-outline" style="padding:4px 10px; font-size:12px;" onclick="toggleTimer()" id="timerBtn">▶ Bắt đầu</button>
+        <button class="btn-outline" style="padding:4px 10px; font-size:12px;" onclick="resetTimer()">↺ Đặt lại</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel" style="margin-bottom:0;">
+      <div class="panel-header">
+        <h3>📈 Biểu Đồ Thời Gian Thực (Real-time)</h3>
+        <select id="chartMode" onchange="updateChartMode()" style="padding:5px 8px; border-radius:5px; border:1px solid #ccc; font-size:12px;">
+          <option value="tvoc_rg">Khí TVOC (ppb) & Tỉ lệ màu R/G</option>
+          <option value="rgb">Cường độ màu R - G - B</option>
+          <option value="env">Nhiệt độ (°C) & Độ ẩm (%)</option>
+        </select>
+      </div>
+      <canvas id="liveChart" height="115"></canvas>
+    </div>
+
+    <div class="panel" style="margin-bottom:0;">
+      <div class="panel-header">
+        <h3>📊 Tổng Hợp So Sánh Các Nhóm Quả (Từ bảng)</h3>
+        <small style="color:#666;">Tự động tính trung bình</small>
+      </div>
+      <canvas id="summaryChart" height="115"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h3>📋 Bảng Ghi Nhận & Điều Khiển Khảo Sát</h3>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-warning" onclick="exportCSV()">📥 Xuất File CSV (Excel)</button>
+        <button class="btn-danger" onclick="clearAllData()">🗑️ Xóa toàn bộ bảng</button>
+      </div>
+    </div>
+
+    <div class="control-grid">
+      <div class="field">
+        <label>1. Bài khảo sát hiện tại</label>
+        <select id="surveyType">
+          <option value="Phân loại mẫu quả">Phân loại độ tươi/chín quả</option>
+          <option value="Khoảng cách màu">Khảo sát khoảng cách (TCS34725)</option>
+          <option value="Nhiễu ánh sáng">Khảo sát độ kín sáng buồng</option>
+          <option value="Tích tụ khí (Ủ hộp)">Khảo sát thời gian ủ khí (SGP30)</option>
+          <option value="Nhiệt độ mạch">Khảo sát nhiệt tỏa ESP32</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>2. Phân loại mẫu vật</label>
+        <select id="sampleLabel">
+          <option value="Cà chua Xanh">Cà chua Xanh</option>
+          <option value="Cà chua Ương">Cà chua Ương</option>
+          <option value="Cà chua Chín đỏ">Cà chua Chín đỏ</option>
+          <option value="Cà chua Hỏng/Quá chín">Cà chua Hỏng / Quá chín</option>
+          <option value="Không khí nền (Trống)">Không khí nền (Không có quả)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>3. Khoảng cách cảm biến</label>
+        <select id="distanceVal">
+          <option value="2 cm">2 cm (Tiêu chuẩn)</option>
+          <option value="1 cm">1 cm</option>
+          <option value="3 cm">3 cm</option>
+          <option value="5 cm">5 cm</option>
+          <option value="Không áp dụng">Không áp dụng</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>4. Điều kiện ánh sáng / Buồng</label>
+        <select id="lightCond">
+          <option value="Hộp kín tối">Hộp kín tối (Bật LED mạch)</option>
+          <option value="Để hở đèn phòng">Để hở (Có ánh sáng phòng)</option>
+          <option value="Hộp kín ủ khí">Hộp nhựa kín ủ khí</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>5. Ghi chú bổ sung</label>
+        <input type="text" id="sampleNote" placeholder="VD: Quả số 1, mặt 1...">
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-success" onclick="recordInstant()">➕ Ghi Nhanh (1 mẫu)</button>
+        <button id="avgBtn" class="btn-primary" onclick="recordAverage(5)">🎯 Đo Trung Bình 5 Giây (Khuyên dùng)</button>
+      </div>
+
+      <div class="auto-log-box">
+        <span>⏱️ Tự động ghi mỗi:</span>
+        <select id="autoInterval" style="padding:4px 6px; border-radius:4px; border:1px solid #ccc;">
+          <option value="1">1 giây (Rất nhanh)</option>
+          <option value="2">2 giây</option>
+          <option value="5" selected>5 giây (Hợp lý nhất)</option>
+          <option value="10">10 giây</option>
+          <option value="30">30 giây</option>
+          <option value="60">60 giây (1 phút)</option>
+        </select>
+        <button id="autoLogBtn" class="btn-warning" style="padding:5px 10px;" onclick="toggleAutoLog()">▶ Bật Auto-Log</button>
+      </div>
+    </div>
+
+    <div class="sample-counter" id="sampleCounterBar">
+      <b>Số mẫu đã thu (mục tiêu 30–40/nhóm):</b>
+      <span class="counter-pill" style="color:#2e7d32;">Xanh: <span id="cntXanh">0</span></span>
+      <span class="counter-pill" style="color:#e65100;">Ương: <span id="cntUong">0</span></span>
+      <span class="counter-pill" style="color:#c62828;">Chín đỏ: <span id="cntChin">0</span></span>
+      <span class="counter-pill" style="color:#5d4037;">Hỏng: <span id="cntHong">0</span></span>
+      <span class="counter-pill" style="color:#455a64;">Tổng: <span id="cntTotal">0</span></span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Giờ / Mốc</th>
+            <th>Bài khảo sát</th>
+            <th>Mẫu vật</th>
+            <th>K/cách & Sáng</th>
+            <th>R / G / B (Clear)</th>
+            <th>Tỉ lệ R/G</th>
+            <th>TVOC (ppb)</th>
+            <th>eCO2</th>
+            <th>Nhiệt / Ẩm</th>
+            <th>Ghi chú</th>
+            <th>Xóa</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentData = { r: 0, g: 0, b: 0, c: 0, tvoc: 0, eco2: 400, temp: 0, hum: 0, rg: 0 };
+  let recordedRows = JSON.parse(localStorage.getItem('tomato_survey_data') || '[]');
+  let demoTimer = null;
+  let stopwatchTimer = null, stopwatchSec = 0;
+  let autoLogTimer = null;
+  let avgBuffer = [], isAveraging = false, avgTarget = 5;
+  let serialPort = null, serialReader = null, readableStreamClosed = null;
+
+  const liveCtx = document.getElementById('liveChart').getContext('2d');
+  const liveChart = new Chart(liveCtx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [
+        { label: 'Khí TVOC (ppb)', data: [], borderColor: '#e53935', backgroundColor: 'rgba(229,57,53,0.1)', yAxisID: 'y', tension: 0.3 },
+        { label: 'Tỉ lệ R/G', data: [], borderColor: '#2e7d32', backgroundColor: 'rgba(46,125,50,0.1)', yAxisID: 'y1', tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: { type: 'linear', display: true, position: 'left', title: { display: true, text: 'Trục trái' } },
+        y1: { type: 'linear', display: true, position: 'right', title: { display: true, text: 'Trục phải' }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+
+  const sumCtx = document.getElementById('summaryChart').getContext('2d');
+  const summaryChart = new Chart(sumCtx, {
+    type: 'bar',
+    data: {
+      labels: ['Cà chua Xanh', 'Cà chua Ương', 'Cà chua Chín đỏ', 'Cà chua Hỏng/Quá chín'],
+      datasets: [
+        { label: 'TB Tỉ lệ R/G', data: [0, 0, 0, 0], backgroundColor: 'rgba(46, 125, 50, 0.75)', yAxisID: 'y1' },
+        { label: 'TB Khí TVOC (ppb)', data: [0, 0, 0, 0], backgroundColor: 'rgba(229, 57, 53, 0.75)', yAxisID: 'y' }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { type: 'linear', position: 'left', title: { display: true, text: 'TVOC (ppb)' }, beginAtZero: true },
+        y1: { type: 'linear', position: 'right', title: { display: true, text: 'Tỉ lệ R/G' }, beginAtZero: true, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+
+  renderTable();
+  updateSummaryChart();
+
+  async function connectSerial() {
+    if (!('serial' in navigator)) {
+      alert("Trình duyệt này không hỗ trợ Web Serial API. Hãy mở bằng Google Chrome hoặc Microsoft Edge.");
+      return;
+    }
+
+    if (serialPort) {
+      await disconnectSerial();
+      return;
+    }
+
+    if (demoTimer) {
+      toggleDemo();
+    }
+
+    try {
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      serialPort = port;
+
+      document.getElementById('statusText').innerText = "Trạng thái: Đã kết nối trực tiếp với ESP32 (115200 baud)";
+      document.getElementById('statusText').style.color = "#2e7d32";
+      document.getElementById('connectBtn').innerText = "⏹ Ngắt kết nối ESP32";
+
+      const textDecoder = new TextDecoderStream();
+      readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
+      serialReader = textDecoder.readable.getReader();
+
+      let buffer = "";
+      while (true) {
+        const { value, done } = await serialReader.read();
+        if (done) break;
+        if (value) {
+          buffer += value;
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            parseCSVLine(line.trim());
+          }
+        }
+      }
+    } catch (err) {
+      await disconnectSerial();
+      alert("Không thể mở cổng Serial. Hãy đảm bảo bạn đã tắt Serial Monitor trên VS Code!\nChi tiết: " + err.message);
+    }
+  }
+
+  async function disconnectSerial() {
+    try {
+      if (serialReader) {
+        await serialReader.cancel();
+        serialReader.releaseLock();
+        serialReader = null;
+      }
+      if (readableStreamClosed) {
+        await readableStreamClosed.catch(() => {});
+        readableStreamClosed = null;
+      }
+      if (serialPort) {
+        await serialPort.close();
+        serialPort = null;
+      }
+    } catch (_) {
+      serialPort = null;
+    }
+    document.getElementById('connectBtn').innerText = "🔌 Kết nối ESP32 (USB)";
+    if (!demoTimer) {
+      document.getElementById('statusText').innerText = "Trạng thái: Đã ngắt kết nối ESP32";
+      document.getElementById('statusText').style.color = "#666";
+    }
+  }
+
+  // Hỗ trợ tự động cả 7 cột (R,G,B,TVOC,eCO2,Temp,Hum) lẫn 8 cột (R,G,B,Clear,TVOC,eCO2,Temp,Hum)
+  function parseCSVLine(line) {
+    if (!line) return;
+    const parts = line.split(",").map(p => p.trim());
+    if ((parts.length !== 7 && parts.length !== 8) || parts.some(p => p === "" || isNaN(Number(p)))) return;
+
+    let r, g, b, c, tvoc, eco2, temp, hum;
+    if (parts.length === 8) {
+      r = parseInt(parts[0], 10);
+      g = parseInt(parts[1], 10);
+      b = parseInt(parts[2], 10);
+      c = parseInt(parts[3], 10);
+      tvoc = parseInt(parts[4], 10);
+      eco2 = parseInt(parts[5], 10);
+      temp = parseFloat(parts[6]);
+      hum = parseFloat(parts[7]);
+    } else {
+      r = parseInt(parts[0], 10);
+      g = parseInt(parts[1], 10);
+      b = parseInt(parts[2], 10);
+      c = r + g + b; // Ước tính Clear khi ESP32 gửi 7 cột
+      tvoc = parseInt(parts[3], 10);
+      eco2 = parseInt(parts[4], 10);
+      temp = parseFloat(parts[5]);
+      hum = parseFloat(parts[6]);
+    }
+
+    const rg = g > 0 ? parseFloat((r / g).toFixed(2)) : 0;
+    currentData = { r, g, b, c, tvoc, eco2, temp, hum, rg };
+
+    document.getElementById('rgbVal').innerText = `${r}, ${g}, ${b}`;
+    document.getElementById('clearVal').innerText = c;
+    document.getElementById('rgRatio').innerText = rg.toFixed(2);
+    document.getElementById('tvocVal').innerText = tvoc;
+    document.getElementById('eco2Val').innerText = eco2;
+    document.getElementById('tempVal').innerText = temp.toFixed(1);
+    document.getElementById('humVal').innerText = hum.toFixed(1);
+
+    if (c > 0) {
+      const nr = Math.min(255, Math.round((r / c) * 255 * 1.5));
+      const ng = Math.min(255, Math.round((g / c) * 255 * 1.5));
+      const nb = Math.min(255, Math.round((b / c) * 255 * 1.5));
+      document.getElementById('colorBox').style.backgroundColor = `rgb(${nr},${ng},${nb})`;
+    }
+
+    const lightAlert = document.getElementById('lightAlert');
+    if (c > 60000) {
+      lightAlert.className = "alert-badge alert-warn";
+      lightAlert.innerText = "⚠️ Bão hòa sáng! Tăng khoảng cách hoặc che sáng";
+    } else if (c < 100) {
+      lightAlert.className = "alert-badge alert-warn";
+      lightAlert.innerText = "⚠️ Quá tối! Đưa gần hơn hoặc kiểm tra LED";
+    } else {
+      lightAlert.className = "alert-badge alert-ok";
+      lightAlert.innerText = "✅ Cường độ sáng tối ưu";
+    }
+
+    const gasAlert = document.getElementById('gasAlert');
+    if (tvoc > 250) {
+      gasAlert.className = "alert-badge alert-warn";
+      gasAlert.innerText = "⚠️ Khí VOC cao (Quả chín kỹ / có dấu hiệu hỏng)";
+    } else if (tvoc > 60) {
+      gasAlert.className = "alert-badge alert-ok";
+      gasAlert.innerText = "ℹ️ Có khí VOC tích tụ (Quả đang chín)";
+    } else {
+      gasAlert.className = "alert-badge alert-ok";
+      gasAlert.innerText = "✅ Mức khí nền / Quả còn xanh";
+    }
+
+    if (isAveraging) {
+      avgBuffer.push({ ...currentData });
+      document.getElementById('avgBtn').innerText = `⏳ Đang gom mẫu (${avgBuffer.length}/${avgTarget}s)...`;
+      if (avgBuffer.length >= avgTarget) {
+        finishAverage();
+      }
+    }
+
+    pushToLiveChart(currentData);
+  }
+
+  function pushToLiveChart(d) {
+    const mode = document.getElementById('chartMode').value;
+    const now = new Date().toLocaleTimeString();
+    liveChart.data.labels.push(now);
+
+    if (mode === 'tvoc_rg') {
+      liveChart.data.datasets[0].data.push(d.tvoc);
+      liveChart.data.datasets[1].data.push(d.rg);
+    } else if (mode === 'rgb') {
+      liveChart.data.datasets[0].data.push(d.r);
+      liveChart.data.datasets[1].data.push(d.g);
+      liveChart.data.datasets[2].data.push(d.b);
+    } else if (mode === 'env') {
+      liveChart.data.datasets[0].data.push(d.temp);
+      liveChart.data.datasets[1].data.push(d.hum);
+    }
+
+    if (liveChart.data.labels.length > 30) {
+      liveChart.data.labels.shift();
+      liveChart.data.datasets.forEach(ds => ds.data.shift());
+    }
+    liveChart.update('none');
+  }
+
+  function updateChartMode() {
+    const mode = document.getElementById('chartMode').value;
+    liveChart.data.labels = [];
+    if (mode === 'tvoc_rg') {
+      liveChart.data.datasets = [
+        { label: 'Khí TVOC (ppb)', data: [], borderColor: '#e53935', yAxisID: 'y', tension: 0.3 },
+        { label: 'Tỉ lệ R/G', data: [], borderColor: '#2e7d32', yAxisID: 'y1', tension: 0.3 }
+      ];
+    } else if (mode === 'rgb') {
+      liveChart.data.datasets = [
+        { label: 'Red (R)', data: [], borderColor: '#e53935', yAxisID: 'y', tension: 0.3 },
+        { label: 'Green (G)', data: [], borderColor: '#43a047', yAxisID: 'y', tension: 0.3 },
+        { label: 'Blue (B)', data: [], borderColor: '#1e88e5', yAxisID: 'y', tension: 0.3 }
+      ];
+    } else if (mode === 'env') {
+      liveChart.data.datasets = [
+        { label: 'Nhiệt độ (°C)', data: [], borderColor: '#fb8c00', yAxisID: 'y', tension: 0.3 },
+        { label: 'Độ ẩm (%)', data: [], borderColor: '#039be5', yAxisID: 'y1', tension: 0.3 }
+      ];
+    }
+    liveChart.update();
+  }
+
+  function saveRow(dataObj, customNoteSuffix = "") {
+    const row = {
+      id: Date.now() + Math.random(),
+      time: new Date().toLocaleTimeString() + (stopwatchSec > 0 ? ` (${formatTime(stopwatchSec)})` : ""),
+      surveyType: document.getElementById('surveyType').value,
+      label: document.getElementById('sampleLabel').value,
+      distance: document.getElementById('distanceVal').value,
+      light: document.getElementById('lightCond').value,
+      r: dataObj.r, g: dataObj.g, b: dataObj.b, c: dataObj.c,
+      rg: dataObj.rg, tvoc: dataObj.tvoc, eco2: dataObj.eco2,
+      temp: dataObj.temp, hum: dataObj.hum,
+      note: (document.getElementById('sampleNote').value || "-") + customNoteSuffix
+    };
+    recordedRows.unshift(row);
+    localStorage.setItem('tomato_survey_data', JSON.stringify(recordedRows));
+    renderTable();
+    updateSummaryChart();
+  }
+
+  function recordInstant() {
+    saveRow(currentData);
+  }
+
+  function recordAverage(seconds) {
+    if (isAveraging) return;
+    isAveraging = true;
+    avgBuffer = [];
+    avgTarget = seconds;
+    document.getElementById('avgBtn').disabled = true;
+    document.getElementById('avgBtn').innerText = `⏳ Đang gom mẫu (0/${seconds}s)...`;
+  }
+
+  function finishAverage() {
+    isAveraging = false;
+    document.getElementById('avgBtn').disabled = false;
+    document.getElementById('avgBtn').innerText = "🎯 Đo Trung Bình 5 Giây (Khuyên dùng)";
+
+    if (avgBuffer.length === 0) return;
+    const n = avgBuffer.length;
+    const avg = {
+      r: Math.round(avgBuffer.reduce((s, x) => s + x.r, 0) / n),
+      g: Math.round(avgBuffer.reduce((s, x) => s + x.g, 0) / n),
+      b: Math.round(avgBuffer.reduce((s, x) => s + x.b, 0) / n),
+      c: Math.round(avgBuffer.reduce((s, x) => s + x.c, 0) / n),
+      tvoc: Math.round(avgBuffer.reduce((s, x) => s + x.tvoc, 0) / n),
+      eco2: Math.round(avgBuffer.reduce((s, x) => s + x.eco2, 0) / n),
+      temp: parseFloat((avgBuffer.reduce((s, x) => s + x.temp, 0) / n).toFixed(1)),
+      hum: parseFloat((avgBuffer.reduce((s, x) => s + x.hum, 0) / n).toFixed(1))
+    };
+    avg.rg = avg.g > 0 ? parseFloat((avg.r / avg.g).toFixed(2)) : 0;
+    saveRow(avg, ` [TB ${n}s]`);
+  }
+
+  function toggleAutoLog() {
+    const btn = document.getElementById('autoLogBtn');
+    if (autoLogTimer) {
+      clearInterval(autoLogTimer);
+      autoLogTimer = null;
+      btn.innerText = "▶ Bật Auto-Log";
+      btn.className = "btn-warning";
+    } else {
+      const sec = parseInt(document.getElementById('autoInterval').value, 10);
+      saveRow(currentData, ` [Auto ${sec}s]`);
+      autoLogTimer = setInterval(() => saveRow(currentData, ` [Auto ${sec}s]`), sec * 1000);
+      btn.innerText = `⏹ Đang Auto (${sec}s)`;
+      btn.className = "btn-danger";
+    }
+  }
+
+  function renderTable() {
+    const tbody = document.querySelector("#dataTable tbody");
+    tbody.innerHTML = "";
+    recordedRows.forEach((row, idx) => {
+      let badgeClass = "bg-gray";
+      if (row.label.includes("Xanh")) badgeClass = "bg-green";
+      else if (row.label.includes("Ương")) badgeClass = "bg-orange";
+      else if (row.label.includes("Chín đỏ")) badgeClass = "bg-red";
+      else if (row.label.includes("Hỏng")) badgeClass = "bg-dark";
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${recordedRows.length - idx}</td>
+        <td>${row.time}</td>
+        <td>${row.surveyType}</td>
+        <td><span class="badge ${badgeClass}">${row.label}</span></td>
+        <td>${row.distance}<br><small style="color:#666;">${row.light}</small></td>
+        <td>${row.r}/${row.g}/${row.b} <small>(C:${row.c})</small></td>
+        <td><b>${row.rg}</b></td>
+        <td><b style="color:#c62828;">${row.tvoc}</b></td>
+        <td>${row.eco2}</td>
+        <td>${row.temp}°C / ${row.hum}%</td>
+        <td>${row.note}</td>
+        <td><button class="btn-del" onclick="deleteRow(${row.id})">✖</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('cntXanh').innerText = recordedRows.filter(r => r.label === 'Cà chua Xanh').length;
+    document.getElementById('cntUong').innerText = recordedRows.filter(r => r.label === 'Cà chua Ương').length;
+    document.getElementById('cntChin').innerText = recordedRows.filter(r => r.label === 'Cà chua Chín đỏ').length;
+    document.getElementById('cntHong').innerText = recordedRows.filter(r => r.label === 'Cà chua Hỏng/Quá chín').length;
+    document.getElementById('cntTotal').innerText = recordedRows.length;
+  }
+
+  function updateSummaryChart() {
+    const groups = ['Cà chua Xanh', 'Cà chua Ương', 'Cà chua Chín đỏ', 'Cà chua Hỏng/Quá chín'];
+    const rgMeans = [], tvocMeans = [];
+    groups.forEach(g => {
+      const items = recordedRows.filter(r => r.label === g);
+      if (items.length === 0) {
+        rgMeans.push(0); tvocMeans.push(0);
+      } else {
+        rgMeans.push(parseFloat((items.reduce((s, x) => s + x.rg, 0) / items.length).toFixed(2)));
+        tvocMeans.push(Math.round(items.reduce((s, x) => s + x.tvoc, 0) / items.length));
+      }
+    });
+    summaryChart.data.datasets[0].data = rgMeans;
+    summaryChart.data.datasets[1].data = tvocMeans;
+    summaryChart.update();
+  }
+
+  function deleteRow(id) {
+    recordedRows = recordedRows.filter(r => r.id !== id);
+    localStorage.setItem('tomato_survey_data', JSON.stringify(recordedRows));
+    renderTable();
+    updateSummaryChart();
+  }
+
+  function clearAllData() {
+    if (!confirm("Bạn chắc chắn muốn xóa toàn bộ dữ liệu trong bảng?")) return;
+    recordedRows = [];
+    localStorage.removeItem('tomato_survey_data');
+    renderTable();
+    updateSummaryChart();
+  }
+
+  function formatTime(s) {
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const sec = String(s % 60).padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+
+  function toggleTimer() {
+    const btn = document.getElementById('timerBtn');
+    if (stopwatchTimer) {
+      clearInterval(stopwatchTimer); stopwatchTimer = null; btn.innerText = "▶ Tiếp tục";
+    } else {
+      stopwatchTimer = setInterval(() => {
+        stopwatchSec++;
+        document.getElementById('timerDisplay').innerText = formatTime(stopwatchSec);
+      }, 1000);
+      btn.innerText = "⏸ Tạm dừng";
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(stopwatchTimer); stopwatchTimer = null; stopwatchSec = 0;
+    document.getElementById('timerDisplay').innerText = "00:00";
+    document.getElementById('timerBtn').innerText = "▶ Bắt đầu";
+  }
+
+  function exportCSV() {
+    if (recordedRows.length === 0) return alert("Bảng chưa có dữ liệu!");
+    let csv = "\uFEFFSTT,Thoi gian,Bai khao sat,Phan loai mau,Khoang cach,Dieu kien sang,R,G,B,Clear,Ti le R/G,TVOC (ppb),eCO2 (ppm),Nhiet do (C),Do am (%),Ghi chu\n";
+    [...recordedRows].reverse().forEach((r, i) => {
+      const line = [i+1, r.time, r.surveyType, r.label, r.distance, r.light, r.r, r.g, r.b, r.c, r.rg, r.tvoc, r.eco2, r.temp, r.hum, r.note];
+      csv += line.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",") + "\n";
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Khao_sat_ca_chua_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  }
+
+  function toggleDemo() {
+    const btn = document.getElementById('demoBtn');
+    if (demoTimer) {
+      clearInterval(demoTimer); demoTimer = null;
+      btn.innerText = "🧪 Chạy thử (Demo)";
+      document.getElementById('statusText').innerText = "Trạng thái: Đã tắt chế độ Demo";
+    } else {
+      btn.innerText = "⏹ Dừng Demo";
+      document.getElementById('statusText').innerText = "Trạng thái: Đang chạy dữ liệu giả lập (Demo)";
+      demoTimer = setInterval(() => {
+        const label = document.getElementById('sampleLabel').value;
+        let r = 800, g = 1200, b = 400, tvoc = 15;
+        if (label.includes("Ương")) { r = 1400; g = 1100; tvoc = 65; }
+        else if (label.includes("Chín đỏ")) { r = 2100; g = 750; tvoc = 135; }
+        else if (label.includes("Hỏng")) { r = 1600; g = 650; tvoc = 380; }
+        const rnd = (v, s) => Math.max(0, Math.round(v + (Math.random() - 0.5) * s));
+        const R = rnd(r, 120), G = rnd(g, 100), B = rnd(b, 50), C = R + G + B + 300;
+        parseCSVLine(`${R},${G},${B},${C},${rnd(tvoc, 20)},${rnd(420 + tvoc, 30)},${(28.5 + Math.random()).toFixed(1)},${(68 + Math.random()*3).toFixed(1)}`);
+      }, 1000);
+    }
+  }
+</script>
+</body>
+</html>
